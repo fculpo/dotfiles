@@ -11,7 +11,5 @@ docs
 .config/nono
 .config/wezterm
 .local/bin
-.zsh-patina
 .chezmoiscripts/mise-install.sh
-.chezmoiscripts/zsh-patina-build.sh
 {{ end -}}
