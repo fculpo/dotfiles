@@ -11,7 +11,7 @@ XDG_CACHE_HOME="$HOME/.cache"
 # here, not in ~/.zsh.d: a PATH change after mise activates reruns hook-env (~30ms).
 # typeset -U keeps the first occurrence of each entry (no duplicates).
 typeset -U path PATH
-path=("$HOME/.bun/bin" "$HOME/.local/bin" "$HOME/go/bin" $path)
+path=("$HOME/.bun/bin" "$HOME/.local/bin" "$HOME/go/bin" $path "$HOME/.pub-cache/bin")
 
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
@@ -172,6 +172,13 @@ autoload -Uz add-zsh-hook && add-zsh-hook preexec _gpg-agent_update-tty_preexec
 # completion there on every startup. zephyr drops its compinit dump whenever an $fpath dir is newer than it,
 # so that dir stays off $fpath or every first prompt pays a full compinit.
 fpath=(~/.local/share/zsh/site-functions ${fpath:#${ZSH_CACHE_DIR:-$HOME/.cache/zsh}/completions})
+
+# Pin the dirs .zprofile adds (brew shellenv, orbstack) to fixed slots. Login
+# shells get them from .zprofile, non-login ones (multiplexer panes) don't, and
+# zephyr's dump stamp is order-sensitive: each login/non-login switch rebuilt the
+# dump (~1.3s). -U keeps the first occurrence, so both kinds end up identical.
+typeset -U fpath
+fpath=(~/.local/share/zsh/site-functions ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh/site-functions(N/) ~/.orbstack/shell/completions/zsh(N/) $fpath)
 
 # Re-apply PATH_DIRS=off as zephyr's completion plugin sets `path_dirs`.
 # security behavior of not searching $PATH for slashed command names.

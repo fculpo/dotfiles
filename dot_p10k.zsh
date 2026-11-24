@@ -81,7 +81,7 @@
     aws                     # aws profile (https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-profiles.html)
     # aws_eb_env              # aws elastic beanstalk environment (https://aws.amazon.com/elasticbeanstalk/)
     # azure                 # off: logged out, p10k runs `az account show` (~300ms+) on every new shell
-    gcloud                  # google cloud cli account and project (https://cloud.google.com/)
+    # gcloud                # off: p10k runs `gcloud config configurations describe` (~340ms) on every new shell
     google_app_cred         # google application credentials (https://cloud.google.com/docs/authentication/production)
     toolbox                 # toolbox name (https://github.com/containers/toolbox)
     context                 # user@hostname
