@@ -1,6 +1,6 @@
 # Running Claude Code under nono
 
-Three profiles + two shell functions. macOS. Validated 2026-07.
+Three profiles + one launcher script. macOS. Validated 2026-07.
 
 ## Profiles
 
@@ -35,29 +35,14 @@ There is **no nono CLI flag** for "unrestricted network". The network flags are
 all of which only ever *narrow* egress. Unfiltered means: pick a profile with no
 `network_profile` and no `allow_domain`.
 
-## Launch functions (`~/.zshrc`, chezmoi'd)
+## Launcher (`~/.local/bin/nono-claude`, chezmoi'd)
 
-`nono-claude` (hardened, default) and `nono-claude-open` (unrestricted egress) share
-one helper and differ only by profile:
-
-```bash
-_nono-claude() {
-  # Runs claude (under nono) in the CURRENT pane; on exit you are back at your
-  # shell. Inside herdr, HERDR_AGENT=claude lets herdr's screen manifest see
-  # through the nono wrapper (herdr >= 0.7.5, see below).
-  local profile=$1; shift
-  local -a herdr_grant proxy_grant ssh_grant env_prefix
-  [[ -n "$HERDR_SOCKET_PATH" ]] && herdr_grant=(--allow-unix-socket "$HERDR_SOCKET_PATH")
-  [[ -n "$SSH_AUTH_SOCK" ]] && ssh_grant=(--allow-unix-socket "$SSH_AUTH_SOCK")
-  [[ $profile == claude-code-hardened ]] && proxy_grant=(--trust-proxy-ca)
-  [[ "${HERDR_ENV:-}" == 1 ]] && env_prefix=(HERDR_AGENT=claude)
-  env "${env_prefix[@]}" nono run "${proxy_grant[@]}" "${ssh_grant[@]}" "${herdr_grant[@]}" \
-    --profile "$profile" -- claude --dangerously-skip-permissions "$@"
-}
-
-nono-claude()      { _nono-claude claude-code-hardened "$@" }
-nono-claude-open() { _nono-claude claude-code-open "$@" }
-```
+`nono-claude` (hardened, default) and `nono-claude-open` (a symlink to it,
+unrestricted egress) differ only by profile, picked from the name they are run
+as. Both run `nono run [grants] --profile <profile> -- claude
+--dangerously-skip-permissions "$@"` in the current pane; on exit you are back at
+your shell. It is a script, not a shell function, so Rex can restore it (see
+**Rex session restore** below).
 
 - `--trust-proxy-ca`: lets Go tools (`gh`) trust nono's TLS-intercepting proxy.
   Hardened only — under `claude-code-open` no proxy runs, so there is no CA to trust
@@ -112,7 +97,7 @@ server **outside nono**, so any sandboxed agent can run host commands through
 herdr. Accepted deliberately (2026-09-30): the socket carries session identity
 and the herdr skill (agents watching and prompting other sessions), and
 `--dangerously-skip-permissions` + egress filtering already set the trust
-model. To close it, drop `herdr_grant` from `_nono-claude` / `_nono-codex`;
+model. To close it, drop `herdr_grant` from `nono-claude` / `_nono-codex`;
 detection still works through `HERDR_AGENT`. Upstream tracks per-caller socket
 authorization as an idea (herdrdev/herdr discussion #514); nothing has shipped.
 
@@ -171,3 +156,23 @@ nono run ... -v -- <cmd>                                        # show all grant
 nono profile show claude-code-hardened                         # resolved policy
 # unblock loop: read the denial -> add --read/--allow/--open-port -> persist to profile
 ```
+
+## Rex session restore
+
+Rex restores a pane's program only from a resume command it trusts, and it never
+trusts claude running under a wrapper such as nono. Its own Claude hook also
+cannot run inside the sandbox (executing the `rex` binary is denied). So in Rex
+(`OSC7577_TOKEN` set, not inside herdr) the launcher:
+
+- execs nono under its own name (`exec -a nono-claude-open`), keeping its pid;
+- passes claude a SessionStart hook (`--settings`) that runs `nono-claude
+  --rex-report` inside the sandbox and writes an OSC 7577 report of
+  `nono-claude-open --resume <uuid>` to the pane's pty (hooks have no
+  controlling tty, hence `NONO_REX_TTY`). It fires on startup, resume and
+  `/clear`, so the record follows the current session.
+
+`~/.config/rex/init.lua` trusts exactly `nono-claude[-open] --resume <uuid>`,
+with no flags. Extra launch arguments are not restored. Check a pane with
+`rex block call -b "$REX_BLOCK" program_resume_records`: expect `trusted: true`,
+`rule: nono-claude-open`. `untrusted_reason: program_differs` means Rex stopped
+matching the owner by argv[0], and the `exec -a` trick needs replacing.

@@ -232,36 +232,10 @@ claude() {
   command claude "$@"
 }
 
-# herdr under nono. nono holds claude on an inner pty, so herdr's process
-# detection sees `nono`, not `claude`; the HERDR_AGENT hint (herdr >= 0.7.5,
-# #679) makes the claude screen manifest run anyway.
-# The socket grant lets the stock herdr claude integration report the session
-# and lets agents watch/prompt other herdr panes (the herdr skill). It is also a
-# way out of the sandbox -- `pane run` spawns outside nono -- accepted
-# deliberately. Runs in this pane: when claude exits you are back at your
-# shell. See ~/.config/nono/README.md.
-_nono-claude() {
-  local profile=$1; shift
-  local -a herdr_grant proxy_grant ssh_grant env_prefix
-  [[ -n "$HERDR_SOCKET_PATH" ]] && herdr_grant=(--allow-unix-socket "$HERDR_SOCKET_PATH")
-  [[ -n "$SSH_AUTH_SOCK" ]] && ssh_grant=(--allow-unix-socket "$SSH_AUTH_SOCK")
-  # Only the filtering profile runs the TLS-intercepting proxy; without it there is
-  # no nono CA for gh/Go tools to trust.
-  [[ $profile == claude-code-hardened ]] && proxy_grant=(--trust-proxy-ca)
-  [[ "${HERDR_ENV:-}" == 1 ]] && env_prefix=(HERDR_AGENT=claude)
-  # No --allow-cwd: the profile grants "$WORKDIR" (the cwd) read+write itself.
-  env "${env_prefix[@]}" nono run "${proxy_grant[@]}" "${ssh_grant[@]}" "${herdr_grant[@]}" \
-    --profile "$profile" -- claude --dangerously-skip-permissions "$@"
-}
+# nono-claude / nono-claude-open live in ~/.local/bin (a script, so Rex can
+# restore them). See ~/.config/nono/README.md.
 
-nono-claude() { _nono-claude claude-code-hardened "$@" }
-
-# Same sandbox, no egress filter: Claude can reach any host. Filesystem
-# confinement still applies. Reach for this only when a task needs arbitrary
-# hosts -- egress filtering is the real containment (see ~/.config/nono/README.md).
-nono-claude-open() { _nono-claude claude-code-open "$@" }
-
-# Codex under nono. Mirrors _nono-claude: nono is the only sandbox boundary, so
+# Codex under nono. Mirrors ~/.local/bin/nono-claude: nono is the only sandbox boundary, so
 # Codex's own seatbelt is disabled -- nesting it inside nono produces
 # `sandbox-exec: sandbox_apply: Operation not permitted`, which is exactly the
 # failure the nono codex pack's developer instructions describe.

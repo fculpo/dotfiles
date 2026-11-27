@@ -119,3 +119,10 @@ rex.bind("tmux/r", "client.mode.enter", { name = "resize" })
 rex.bind("tmux/t", "then_normal", { action = "client.tab.rename" })
 rex.bind("tmux/x", "then_normal", { action = "pane.close" })
 rex.bind("tmux/z", "then_normal", { action = "pane.zoom" })
+
+---------------------------------------------------------------------------
+-- Session restore for nono-sandboxed Claude (~/.local/bin/nono-claude).
+-- The launcher reports itself; no flags, so nothing else on the line is trusted.
+---------------------------------------------------------------------------
+rex.set("resume.trust.nono-claude", { command = { "nono-claude", "--resume", rex.match.uuid } })
+rex.set("resume.trust.nono-claude-open", { command = { "nono-claude-open", "--resume", rex.match.uuid } })

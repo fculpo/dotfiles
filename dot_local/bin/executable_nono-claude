@@ -1,0 +1,57 @@
+#!/bin/zsh
+#
+# nono-claude / nono-claude-open - Claude Code under nono, in the current pane.
+# nono-claude uses the egress-filtered profile (default); nono-claude-open has no
+# egress filter, so reach for it only when a task needs arbitrary hosts.
+# See ~/.config/nono/README.md.
+#
+# In Rex, the pane resumes as `<launcher> --resume <uuid>` after a server
+# restart: Rex never trusts claude itself under a wrapper, so the launcher
+# reports itself (OSC 7577) from a SessionStart hook run inside the sandbox.
+
+if [[ $1 == --rex-report ]]; then
+  # Hook mode: stdin is Claude's SessionStart JSON. Fires on startup, resume, clear.
+  [[ -n $NONO_REX_PID && -n $OSC7577_TOKEN && $NONO_REX_TTY == /dev/tty* ]] || exit 0
+  id=$(sed -n 's/.*"session_id" *: *"\([^"]*\)".*/\1/p')
+  [[ $id =~ '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$' ]] || exit 0
+  b64() { printf %s "$1" | base64 | tr -d '\n' }
+  body="pid=${NONO_REX_PID}:time=$(date +%s):argv=$(b64 $NONO_REX_LAUNCHER),$(b64 --resume),$(b64 $id):cwd=$(b64 $NONO_REX_CWD)"
+  mac=$(printf %s "$body:$OSC7577_TOKEN" | shasum -a 256 | cut -d' ' -f1)
+  # Hooks get no controlling tty, so write to the pane's pty, outside nono's inner one.
+  printf '\e]7577;%s:mac=%s\e\\' "$body" "$mac" > $NONO_REX_TTY
+  exit 0
+fi
+
+name=${0:t}
+case $name in
+  nono-claude) profile=claude-code-hardened ;;
+  nono-claude-open) profile=claude-code-open ;;
+  *) print -u2 "$name: run as nono-claude or nono-claude-open"; exit 2 ;;
+esac
+
+# The herdr socket grant lets the stock herdr claude integration report the
+# session and lets agents watch/prompt other herdr panes. It is also a way out of
+# the sandbox (`pane run` spawns outside nono), accepted deliberately.
+typeset -a herdr_grant proxy_grant ssh_grant rex_settings
+[[ -n $HERDR_SOCKET_PATH ]] && herdr_grant=(--allow-unix-socket "$HERDR_SOCKET_PATH")
+[[ -n $SSH_AUTH_SOCK ]] && ssh_grant=(--allow-unix-socket "$SSH_AUTH_SOCK")
+# Only the filtering profile runs the TLS-intercepting proxy; without it there is
+# no nono CA for gh/Go tools to trust.
+[[ $profile == claude-code-hardened ]] && proxy_grant=(--trust-proxy-ca)
+# nono holds claude on an inner pty, so herdr sees `nono`; this hint (herdr >= 0.7.5)
+# makes the claude screen manifest run anyway.
+[[ ${HERDR_ENV:-} == 1 ]] && export HERDR_AGENT=claude
+
+argv0=nono
+if [[ -n $OSC7577_TOKEN && ${HERDR_ENV:-} != 1 ]] && tty=$(tty); then
+  # nono keeps this pid, so the hook reports it as the owner, named as the launcher.
+  # shortcut: Rex matches the owner by argv[0]; if it ever checks the executable,
+  # records turn untrusted (program_differs) and panes reopen as a plain shell.
+  argv0=$name
+  export NONO_REX_PID=$$ NONO_REX_LAUNCHER=$name NONO_REX_CWD=$PWD NONO_REX_TTY=$tty
+  rex_settings=(--settings "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"${0:A} --rex-report\"}]}]}}")
+fi
+
+# No --allow-cwd: the profile grants "$WORKDIR" (the cwd) read+write itself.
+exec -a $argv0 nono run "${proxy_grant[@]}" "${ssh_grant[@]}" "${herdr_grant[@]}" \
+  --profile "$profile" -- claude --dangerously-skip-permissions "${rex_settings[@]}" "$@"
