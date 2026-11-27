@@ -28,6 +28,15 @@ function is-macos() {
     [[ $OSTYPE == darwin* ]]
 }
 
+# False in `zsh -ic cmd`, which never draws a prompt. Gates powerlevel10k in
+# ~/.zsh_plugins.txt: its gitstatus startup runs `setopt monitor`, and in a shell
+# started with +m (Rex's restore wrapper, `zsh +m -ilc`) that moves the shell into
+# a background process group without the tty. The restored program then stops on
+# its first terminal write (nono hangs at "Applying sandbox...").
+function draws-prompt() {
+    (( ! $+ZSH_EXECUTION_STRING ))
+}
+
 EDITOR="vim"
 VISUAL="vim"
 

@@ -176,3 +176,9 @@ with no flags. Extra launch arguments are not restored. Check a pane with
 `rex block call -b "$REX_BLOCK" program_resume_records`: expect `trusted: true`,
 `rule: nono-claude-open`. `untrusted_reason: program_differs` means Rex stopped
 matching the owner by argv[0], and the `exec -a` trick needs replacing.
+
+Rex restores through `zsh +m -ilc`, so the launcher inherits whatever process
+group `~/.zshrc` leaves the shell in. A pane stuck at "Applying sandbox..." after
+a restart, with `ps -o pid,pgid,tpgid,stat` showing state `T` and pgid != tpgid,
+means something in zsh startup ran `setopt monitor` (see `draws-prompt` in
+`~/.zshrc`, which keeps powerlevel10k out of that shell for this reason).

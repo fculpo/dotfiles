@@ -42,7 +42,8 @@ joke/zim-yq
 MichaelAquilina/zsh-you-should-use
 wfxr/forgit
 
-romkatv/powerlevel10k
+# Not in `zsh -ic cmd`: see draws-prompt in ~/.zshrc.
+romkatv/powerlevel10k conditional:draws-prompt
 
 zsh-users/zsh-completions path:src kind:fpath
 zsh-users/zsh-autosuggestions kind:defer
