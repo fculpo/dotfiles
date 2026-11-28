@@ -74,6 +74,13 @@ ZSH_HIGHLIGHT_STYLES[comment]='fg=242'
 # loads only the $terminfo parameter feature.
 zmodload -F zsh/terminfo +p:terminfo
 
+# No tput on Synology DSM: zsh-you-should-use warns at startup without it. echoti
+# prints the same terminfo sequences, which is all the plugin asks tput for.
+if (( ! $+commands[tput] )); then
+    zmodload -F zsh/terminfo b:echoti
+    function tput() { echoti "$@" }
+fi
+
 # Bind ^[[A/^[[B manually so up/down works both before and after zle-line-init
 for key in '^[[A' '^P' ${terminfo[kcuu1]}; do
     bindkey "$key" history-substring-search-up
