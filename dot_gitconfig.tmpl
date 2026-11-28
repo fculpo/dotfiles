@@ -21,11 +21,14 @@
 [diff]
     colorMoved = default
 
+{{- /* required = true makes every git command fail where git-lfs is missing (Synology) */}}
+{{- if lookPath "git-lfs" }}
 [filter "lfs"]
     clean = git-lfs clean -- %f
     smudge = git-lfs smudge -- %f
     process = git-lfs filter-process
     required = true
+{{- end }}
 
 [push]
     autoSetupRemote = true
