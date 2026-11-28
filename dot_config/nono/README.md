@@ -182,3 +182,9 @@ group `~/.zshrc` leaves the shell in. A pane stuck at "Applying sandbox..." afte
 a restart, with `ps -o pid,pgid,tpgid,stat` showing state `T` and pgid != tpgid,
 means something in zsh startup ran `setopt monitor` (see `draws-prompt` in
 `~/.zshrc`, which keeps powerlevel10k out of that shell for this reason).
+
+Anything else that should survive a restart needs the same two things: a
+launcher that reports itself and a `resume.trust` rule. `~/.local/bin/headroom-proxy`
+is the small case: it sets the proxy's env vars, writes the report, and execs
+headroom under its own name. A command typed with an env prefix
+(`VAR=1 headroom proxy`) is never restored.

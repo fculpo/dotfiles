@@ -1,0 +1,26 @@
+#!/bin/zsh
+#
+# headroom-proxy - the headroom proxy with my settings, in the current pane.
+# A script so Rex can restore it after a server restart: Rex reruns only a
+# command the program reported (OSC 7577) and init.lua trusts, and an
+# env-prefixed `headroom proxy` line is neither.
+# See "Rex session restore" in ~/.config/nono/README.md.
+
+export HEADROOM_TELEMETRY=off HEADROOM_OUTPUT_SHAPER=1 HEADROOM_EMBEDDER_RUNTIME=pytorch_mps
+# headroom re-execs itself to set these two, which would drop the argv[0] below.
+export MallocAggressiveMadvise=1 MallocLargeCache=0
+
+headroom=${commands[headroom]:A}
+[[ -x $headroom ]] || { print -u2 "headroom-proxy: headroom not found"; exit 127 }
+
+if [[ -n $OSC7577_TOKEN ]]; then
+  b64() { printf %s "$1" | base64 | tr -d '\n' }
+  body="pid=${$}:time=$(date +%s):argv=$(b64 headroom-proxy):cwd=$(b64 $PWD)"
+  mac=$(printf %s "$body:$OSC7577_TOKEN" | shasum -a 256 | cut -d' ' -f1)
+  { printf '\e]7577;%s:mac=%s\e\\' "$body" "$mac" > /dev/tty } 2>/dev/null
+fi
+
+# shortcut: Rex matches the record's owner by argv[0], so headroom's python runs
+# under this name (exec'ing the #! script would reset argv[0] to the interpreter).
+# If Rex ever checks the executable, the record turns untrusted (program_differs).
+exec -a headroom-proxy ${headroom:h}/python -P $headroom proxy --code-aware "$@"

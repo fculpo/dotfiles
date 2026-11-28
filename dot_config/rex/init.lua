@@ -126,3 +126,5 @@ rex.bind("tmux/z", "then_normal", { action = "pane.zoom" })
 ---------------------------------------------------------------------------
 rex.set("resume.trust.nono-claude", { command = { "nono-claude", "--resume", rex.match.uuid } })
 rex.set("resume.trust.nono-claude-open", { command = { "nono-claude-open", "--resume", rex.match.uuid } })
+-- The headroom proxy (~/.local/bin/headroom-proxy), which also reports itself.
+rex.set("resume.trust.headroom-proxy", { command = { "headroom-proxy" } })
