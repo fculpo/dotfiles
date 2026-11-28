@@ -44,6 +44,10 @@
 {{- end -}}
 
 sourceDir: {{ .chezmoi.sourceDir | quote }}
+{{- /* Synology DSM mounts /tmp noexec, so chezmoi scripts cannot run from there */}}
+{{- if stat "/etc/synoinfo.conf" }}
+scriptTempDir: {{ joinPath .chezmoi.homeDir ".cache/chezmoi-scripts" | quote }}
+{{- end }}
 
 data:
   name: {{ $name | quote }}
