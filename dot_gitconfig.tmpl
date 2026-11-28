@@ -52,6 +52,12 @@
 [include]
     path = ~/.gitconfig.local
 
+{{- /* nono sandboxes cannot read ~/.ssh/known_hosts, so push GitHub over HTTPS via gh */}}
+{{- if lookPath "gh" }}
+[url "https://github.com/"]
+    pushInsteadOf = git@github.com:
+{{- end }}
+
 [credential "https://github.com"]
     helper = !/usr/bin/env gh auth git-credential
 
