@@ -25,8 +25,9 @@ fi
 name=${0:t}
 case $name in
   nono-claude) profile=claude-code-hardened ;;
-  nono-claude-open) profile=claude-code-open ;;
-  *) print -u2 "$name: run as nono-claude or nono-claude-open"; exit 2 ;;
+  # nono-claude-open, or a machine-local symlink nono-claude-<x> -> profile claude-code-<x>
+  nono-claude-?*) profile=claude-code-${name#nono-claude-} ;;
+  *) print -u2 "$name: run as nono-claude or nono-claude-<profile>"; exit 2 ;;
 esac
 
 # The herdr socket grant lets the stock herdr claude integration report the
