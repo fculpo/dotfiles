@@ -171,8 +171,9 @@ cannot run inside the sandbox (executing the `rex` binary is denied). So in Rex
   controlling tty, hence `NONO_REX_TTY`). It fires on startup, resume and
   `/clear`, so the record follows the current session.
 
-`~/.config/rex/init.lua` trusts exactly `nono-claude[-open] --resume <uuid>`,
-with no flags. Extra launch arguments are not restored. Check a pane with
+`~/.config/rex/init.lua` trusts exactly `nono-claude[-<x>] --resume <uuid>`,
+with no flags: one rule per `~/.local/bin/nono-claude-*` present at `chezmoi apply`
+(a new machine-local symlink needs a re-apply). Extra launch arguments are not restored. Check a pane with
 `rex block call -b "$REX_BLOCK" program_resume_records`: expect `trusted: true`,
 `rule: nono-claude-open`. `untrusted_reason: program_differs` means Rex stopped
 matching the owner by argv[0], and the `exec -a` trick needs replacing.

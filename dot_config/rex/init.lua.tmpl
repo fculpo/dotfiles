@@ -126,5 +126,10 @@ rex.bind("tmux/z", "then_normal", { action = "pane.zoom" })
 ---------------------------------------------------------------------------
 rex.set("resume.trust.nono-claude", { command = { "nono-claude", "--resume", rex.match.uuid } })
 rex.set("resume.trust.nono-claude-open", { command = { "nono-claude-open", "--resume", rex.match.uuid } })
+-- Plus one rule per machine-local launcher symlink (~/.local/bin/nono-claude-<x>),
+-- found when chezmoi applies, so private profile names stay out of this repo.
+{{- range glob ".local/bin/nono-claude-*" }}{{ $n := base . }}{{ if ne $n "nono-claude-open" }}
+rex.set("resume.trust.{{ $n }}", { command = { "{{ $n }}", "--resume", rex.match.uuid } })
+{{- end }}{{ end }}
 -- The headroom proxy (~/.local/bin/headroom-proxy), which also reports itself.
 rex.set("resume.trust.headroom-proxy", { command = { "headroom-proxy" } })
