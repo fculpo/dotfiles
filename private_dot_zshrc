@@ -148,6 +148,14 @@ bindkey '^X^E' edit-command-line
 
 # BEGIN Antidote setup
 
+# mise's hook-env runs a full `compinit -i` (~170ms, own ~/.zcompdump) when $_comps
+# is missing, and compinit is deferred here. Declared, mise queues its compdef instead.
+typeset -gA _comps
+
+# use-omz runs oh-my-zsh's update check at startup: every 13 days a GitHub call and a
+# blocking [Y/n], and the pull leaves the completion dump stale. `antidote update` does it.
+zstyle ':omz:update' mode disabled
+
 # zcompile the cloned plugins and the static bundle file.
 zstyle ':antidote:bundle:*' zcompile 'yes'
 zstyle ':antidote:static' zcompile 'yes'
