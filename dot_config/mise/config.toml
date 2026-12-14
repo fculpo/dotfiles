@@ -3,10 +3,7 @@
 # ~/.local/share/zsh/site-functions (on $fpath via .zshrc). It runs whenever a
 # version is newly installed, so upgrades and fresh machines both get current files.
 "npm:@bitwarden/cli" = "latest"
-"npm:@devcontainers/cli" = "latest"
-"npm:@google/gemini-cli" = "latest"
 "npm:@openai/codex" = "latest"
-"npm:openwiki" = "latest"
 "npm:agent-browser" = "latest"
 bat = "latest"
 bun = "latest"
@@ -49,7 +46,6 @@ trivy = "latest"
 herdr = { version = "latest", postinstall = "herdr-skill-sync" }
 nono = "latest"
 markdownlint-cli2 = "latest"
-"github:gastownhall/beads" = "latest"
 "github:michel-kraemer/zsh-patina" = "latest"
 azure-kubelogin = "latest"
 azure-cli = "latest"
