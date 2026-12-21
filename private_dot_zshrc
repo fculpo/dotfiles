@@ -156,6 +156,10 @@ typeset -gA _comps
 # blocking [Y/n], and the pull leaves the completion dump stale. `antidote update` does it.
 zstyle ':omz:update' mode disabled
 
+# Not the macOS default ~/Library/Caches, which cleaners like Mole empty. After changing
+# it: touch ~/.zsh_plugins.txt
+zstyle ':antidote:home' dir ~/.cache/antidote
+
 # zcompile the cloned plugins and the static bundle file.
 zstyle ':antidote:bundle:*' zcompile 'yes'
 zstyle ':antidote:static' zcompile 'yes'
