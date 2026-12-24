@@ -29,10 +29,15 @@
   //     process (GPU, renderer, network) ever starts.
   // Chromium's own Seatbelt cannot nest inside this one, so Electron must also
   // run with --no-sandbox (blindtest e2e fixtures add it when NONO_CAP_FILE is set).
+  //
+  // The last rule lets mobile-mcp find iOS simulators: it lists CoreSimulator's
+  // Devices folder and reads each device.plist. A filesystem.read grant would be
+  // recursive and expose the data of every app installed on them.
   "unsafe_macos_seatbelt_rules": [
     "(allow file-issue-extension)",
     "(allow iokit-open (iokit-user-client-class \"RootDomainUserClient\"))",
     "(allow mach-register (global-name-regex #\"\\.MachPortRendezvousServer\\.[0-9]+$\"))",
+    "(allow file-read* (regex #\"^/Users/[^/]+/Library/Developer/CoreSimulator/Devices(/[^/]+/device\\.plist)?$\"))",
   ],
   "filesystem": {
     "allow": [
@@ -105,6 +110,12 @@
       5037,
       8787, // headroom
     ],
+  },
+  "environment": {
+    "set_vars": {
+      // mobile-mcp's state folder: the default ~/.mobilecli is not granted.
+      "MOBILECLI_HOME": "$HOME/.cache/mobilecli"
+    }
   },
   "open_urls": {
     "allow_origins": [],

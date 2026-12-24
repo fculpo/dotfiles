@@ -121,16 +121,24 @@ returns `{"type":"ok"}` even when a report is silently dropped (verify with
 `herdr pane get`); `pane.clear_agent_authority` unsticks a pane whose
 `agent_session` holds lifecycle authority.
 
+## Writable launch files (accepted)
+
+Sessions can write `~/.config/nono/profiles` (the `~/.config` grant overrides the
+read-only one), `~/.local/bin/nono-claude`, `~/.zshrc` and the chezmoi source. An
+agent could therefore change its own sandbox, or code later run outside it. Accepted
+deliberately (2026-12-24): nono guards against accidents here, not against a hijacked
+agent. To close it, deny writes to those paths and edit dotfiles outside nono.
+
 ## Per-workflow
 
 | Workflow | What it needs |
 | --- | --- |
 | **Commit signing** | git `gpg.format=ssh`, `user.signingkey` = inlined `ssh-ed25519 …`. Key-safe: ssh-agent socket only, no `~/.ssh` read. Verify locally with `gpg.ssh.allowedSignersFile`. |
 | **gh / glab** | Inherited keychain (gh token) + `~/.config/glab-cli` (glab file token). Works via the alias (`--trust-proxy-ca`). |
-| **Browser visual checks** | Host: `nono-gui-host.sh` (headed Chrome `--remote-debugging-port=9222`). Project `.mcp.json`: `playwright` as **stdio** with `--cdp-endpoint=http://localhost:9222` (NOT `type:http` — Claude's HTTP MCP client is broken, #45368). `open_port 9222` (profile). |
+| **Browser visual checks** | Host Chrome on demand: `touch ~/.cache/nono-gui/start` makes the launchd job `local.host-chrome` open a visible Chrome outside nono with CDP on 9222 and its own profile in `/tmp`; `chezmoi apply` installs and loads the job. Project `.mcp.json`: `playwright` as **stdio** with `--cdp-endpoint=http://localhost:9222 --isolated` (not `type:http`: Claude's HTTP MCP client is broken, #45368). `--isolated` gives each session its own cookies; without it, sessions share them. `open_port 9222` (profile). |
 | **Electron apps (e.g. Playwright `_electron` e2e)** | `unsafe_macos_seatbelt_rules` in `agent-common` (file-issue-extension, iokit RootDomainUserClient, mach-register for Chromium port rendezvous; nolabs-ai/nono#1442). Electron must also run with `--no-sandbox`: Chromium Seatbelt cannot nest inside nono. Symptom without the rules: `sandbox_extension_issue_file_to_process failed`, exit 139, while `nono why` says ALLOWED. |
-| **Android** | Host: emulator running + `adb start-server && adb connect localhost:5555`. `.mcp.json`: `mobile` = mobile-mcp stdio. `open_port 5037` (profile). |
-| **iOS** | Host: `xcrun simctl boot …`. Screenshots via `simctl` work directly under nono (no extra grant). mobile-mcp only enumerates iOS if `idb-companion` is installed. |
+| **Android** | The emulator boots inside nono. `.mcp.json`: `mobile` = mobile-mcp stdio. `MOBILECLI_HOME` (profile) moves its state folder to `~/.cache/mobilecli`, since the default `~/.mobilecli` is not granted. `open_port 5037` (profile). |
+| **iOS** | `xcrun simctl boot` and `simctl` screenshots work inside nono. mobile-mcp finds simulators by reading CoreSimulator's `Devices/*/device.plist`, allowed by a narrow Seatbelt rule in `agent-common`. Xcode builds do not work under nono (SwiftPM's sandbox cannot nest): build outside. |
 | **Remote MCP (e.g. Supabase)** | Add the MCP host AND its OAuth host to `network.allow_domain` (e.g. `mcp.supabase.com` + `api.supabase.com`). Mismatched subdomain = "credentials rejected on reconnect". |
 
 ## Gotchas

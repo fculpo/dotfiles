@@ -1,0 +1,21 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+
+# Loads the on-demand host Chrome job. Re-runs whenever the job changes:
+# plist hash: {{ include "private_Library/LaunchAgents/local.host-chrome.plist.tmpl" | sha256sum }}
+
+set -eu
+
+# The watched file must exist before launchd starts watching it.
+mkdir -p "$HOME/.cache/nono-gui"
+touch "$HOME/.cache/nono-gui/start"
+
+domain="gui/$(id -u)"
+launchctl bootout "$domain/local.host-chrome" 2> /dev/null || true
+# bootout returns before a running Chrome has quit, and bootstrap fails until then.
+for _ in 1 2 3 4 5; do
+  launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/local.host-chrome.plist" && exit 0
+  sleep 1
+done
+exit 1
+{{- end }}

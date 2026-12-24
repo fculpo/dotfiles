@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Host Chrome for sandboxed agents: `touch ~/.cache/nono-gui/start` opens it
+     outside nono, with CDP on 9222. See ~/.config/nono/README.md. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.host-chrome</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Applications/Google Chrome.app/Contents/MacOS/Google Chrome</string>
+    <string>--remote-debugging-port=9222</string>
+    <string>--user-data-dir=/tmp/nono-cdp-profile</string>
+    <string>--no-first-run</string>
+    <string>--no-default-browser-check</string>
+    <string>about:blank</string>
+  </array>
+  <key>WatchPaths</key>
+  <array>
+    <string>{{ .chezmoi.homeDir }}/.cache/nono-gui/start</string>
+  </array>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+</dict>
+</plist>
