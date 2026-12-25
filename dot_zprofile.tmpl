@@ -7,8 +7,8 @@ export PATH="$HOMEBREW_PREFIX/opt/gnu-getopt/bin:$PATH"
 # This won't be added again if you remove it.
 source ~/.orbstack/shell/init.zsh 2>/dev/null || :
 
-# Android SDK (Homebrew android-commandlinetools)
-export ANDROID_HOME="$HOMEBREW_PREFIX/share/android-commandlinetools"
+# Android SDK
+export ANDROID_HOME="$HOME/.android/sdk"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
 {{ end -}}
