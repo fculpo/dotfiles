@@ -7,8 +7,11 @@ skip_global_compinit=1
 if [[ -z "$SSH_AUTH_SOCK" && "$OSTYPE" == darwin* ]]; then
     export SSH_AUTH_SOCK=$(launchctl getenv SSH_AUTH_SOCK)
 fi
-# Outside $HOME: cbm validates every cache ancestor, and nono denies /Users and /Users/fabien
-export CBM_CACHE_DIR=/private/tmp/cbm-cache-501
+# Outside $HOME: cbm validates every cache ancestor, and nono denies /Users and /Users/fabien.
+# Not /private/tmp: macOS cleans it, which drops the indexes and the daemon's lock files.
+# Keep both values equal to the ones in ~/.claude/settings.json "env".
+export CBM_RUNTIME_DIR="${$(getconf DARWIN_USER_CACHE_DIR):A}"
+export CBM_CACHE_DIR="$CBM_RUNTIME_DIR/cbm-cache"
 {{ else if eq .chezmoi.os "linux" -}}
 # Single ssh-agent per user, at a fixed socket path so every shell finds it
 if [[ -z "$SSH_AUTH_SOCK" ]]; then
